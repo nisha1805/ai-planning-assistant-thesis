@@ -12,6 +12,8 @@ import streamlit as st
 import anthropic
 from dotenv import load_dotenv
 
+from guardrails import check_numbers_traceable
+
 load_dotenv()
 
 def _get_api_key() -> str:
@@ -712,7 +714,85 @@ def scan_data_quality(df: pd.DataFrame) -> list:
     if n_empty:
         issues.append({"type": "empty_rows", "severity": "high", "column": "ALL", "count": n_empty,
                        "description": f"Completely empty rows: {n_empty}"})
+    # Probable typos in category labels (flagged, never auto-fixed)
+    for col, pairs in find_probable_typo_categories(df).items():
+        shown = ", ".join(f"'{rare}' ≈ '{common}'" for rare, common, _ in pairs[:3])
+        issues.append({"type": "probable_typo_categories", "severity": "medium", "column": col,
+                       "count": int(sum(n for _, _, n in pairs)),
+                       "description": f"Probable typos in '{col}': {shown}. "
+                                      f"Not auto-fixed — they would be counted as separate categories."})
+    # Revenue that does not equal units x price
+    mismatch = find_revenue_mismatches(df)
+    if mismatch is not None and mismatch["count"]:
+        issues.append({"type": "revenue_mismatch", "severity": "high", "column": mismatch["revenue_col"],
+                       "count": mismatch["count"],
+                       "description": f"{mismatch['count']} rows where '{mismatch['revenue_col']}' differs from "
+                                      f"'{mismatch['units_col']}' × '{mismatch['price_col']}' by more than 1% "
+                                      f"(largest: {mismatch['largest']:,.2f} vs expected {mismatch['expected']:,.2f}). "
+                                      f"Not auto-fixed."})
     return issues
+
+
+def find_probable_typo_categories(df: pd.DataFrame, min_ratio: float = 0.85,
+                                  rare_share: float = 0.25) -> dict:
+    """Return {column: [(rare_label, common_label, rows_affected), ...]}.
+
+    A label is a probable typo of another if the two are very similar AND the rare one
+    appears in at most `rare_share` of the common one's rows AND they differ in at least
+    one letter. The last two rules keep legitimate sequential codes such as FOODS_2 /
+    FOODS_3 or CA_1 / CA_2 from being flagged.
+    """
+    import difflib
+
+    def differs_in_letters(a: str, b: str) -> bool:
+        sm = difflib.SequenceMatcher(None, a, b)
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag != "equal" and any(ch.isalpha() for ch in a[i1:i2] + b[j1:j2]):
+                return True
+        return False
+
+    found = {}
+    for col in df.select_dtypes(exclude="number").columns:
+        vals = df[col].dropna().astype(str).str.strip().str.upper()
+        counts = vals.value_counts()
+        if counts.empty or len(counts) > 50:
+            continue
+        pairs = []
+        for rare, n_rare in counts.items():
+            for common, n_common in counts.items():
+                if rare == common or n_rare > n_common * rare_share:
+                    continue
+                if (difflib.SequenceMatcher(None, rare, common).ratio() >= min_ratio
+                        and differs_in_letters(rare, common)):
+                    pairs.append((rare, common, int(n_rare)))
+                    break
+        if pairs:
+            found[col] = pairs
+    return found
+
+
+def find_revenue_mismatches(df: pd.DataFrame, tol: float = 0.01):
+    """If the data has one units, one price and one revenue column, flag rows where
+    revenue differs from units x price by more than `tol` (relative)."""
+    def pick(words):
+        hits = [c for c in df.columns if any(w in c.lower() for w in words)
+                and pd.api.types.is_numeric_dtype(df[c])]
+        if len(hits) > 1:  # e.g. total_units and max_daily_units: prefer the "total" column
+            hits = [c for c in hits if "total" in c.lower()] or hits
+        return hits[0] if len(hits) == 1 else None
+    units, price = pick(["unit", "qty", "quantity"]), pick(["price"])
+    rev = pick(["revenue"])
+    if not (units and price and rev):
+        return None
+    expected = df[units] * df[price]
+    ok = df[[units, price, rev]].notna().all(axis=1)
+    diff = (df[rev] - expected).abs() / expected.abs().clip(lower=0.01)
+    bad = ok & (diff > tol)
+    if not bad.any():
+        return {"count": 0, "units_col": units, "price_col": price, "revenue_col": rev}
+    i = (df[rev] - expected).abs()[bad].idxmax()
+    return {"count": int(bad.sum()), "units_col": units, "price_col": price, "revenue_col": rev,
+            "largest": float(df.loc[i, rev]), "expected": float(expected.loc[i])}
 
 
 # ── Data cleaning ─────────────────────────────────────────────────────────────
@@ -727,19 +807,19 @@ def clean_dataframe(df: pd.DataFrame) -> tuple:
     if removed:
         log.append(f"Removed {removed} completely empty rows")
 
-    # 2. Duplicates
+    # 2. Whitespace (before de-duplicating, so ' CA_1 ' and 'CA_1' rows are seen as the same)
+    for col in df_c.select_dtypes(exclude="number").columns:
+        n_ws = int(df_c[col].apply(lambda x: isinstance(x, str) and x != x.strip()).sum())
+        if n_ws:
+            df_c[col] = df_c[col].apply(lambda x: x.strip() if isinstance(x, str) else x)
+            log.append(f"Stripped whitespace in '{col}' ({n_ws} rows affected)")
+
+    # 3. Duplicates
     n_before = len(df_c)
     df_c = df_c.drop_duplicates()
     removed = n_before - len(df_c)
     if removed:
         log.append(f"Removed {removed} duplicate rows")
-
-    # 3. Whitespace
-    for col in df_c.select_dtypes(include="object").columns:
-        n_ws = int(df_c[col].apply(lambda x: isinstance(x, str) and x != x.strip()).sum())
-        if n_ws:
-            df_c[col] = df_c[col].apply(lambda x: x.strip() if isinstance(x, str) else x)
-            log.append(f"Stripped whitespace in '{col}' ({n_ws} rows affected)")
 
     # 4. Standardise category casing
     for col in df_c.select_dtypes(include="object").columns:
@@ -995,6 +1075,9 @@ def tool_forecast_simple(df: pd.DataFrame, time_col: str, metric: str, periods: 
         historical = [{"date": str(r[time_col].date()), "value": float(r[metric])}
                       for _, r in hist.iterrows()]
         n_hist = len(hist)
+        # How well does a straight line describe the history? (R squared; 1 = perfectly)
+        ss_tot = float(((y - y.mean()) ** 2).sum())
+        r2 = 1 - float(((y - (slope * x + intercept)) ** 2).sum()) / ss_tot if ss_tot else 0.0
         if n_hist < 6:
             confidence = "low"
             confidence_note = f"⚠️ Low confidence: only {n_hist} time periods (≥ 6 recommended for reliable forecasts)"
@@ -1004,10 +1087,17 @@ def tool_forecast_simple(df: pd.DataFrame, time_col: str, metric: str, periods: 
         else:
             confidence = "high"
             confidence_note = f"✅ Good confidence: {n_hist} time periods of historical data"
+        # Number of periods alone says nothing about fit: downgrade one level when a line fits poorly.
+        if r2 < 0.3:
+            confidence = {"high": "medium", "medium": "low", "low": "low"}[confidence]
+            confidence_note = (f"⚠️ Weak linear fit (R² = {r2:.2f}): the straight-line trend explains little of the "
+                               f"month-to-month movement, so treat this forecast as a rough direction only. "
+                               f"History: {n_hist} periods.")
         hist_dates = f"{historical[0]['date']} → {historical[-1]['date']}" if historical else None
         return {"time_col": time_col, "metric": metric, "periods_ahead": periods,
                 "historical_periods": n_hist, "trend": "increasing" if slope > 0 else "decreasing",
                 "avg_change_per_period": round(float(slope), 2),
+                "r_squared": round(r2, 3),
                 "confidence": confidence, "confidence_note": confidence_note,
                 "historical_date_range": hist_dates,
                 "historical": historical, "forecast": forecast}
@@ -1340,7 +1430,8 @@ RULES:
 
         if resp.stop_reason == "end_turn":
             answer = "".join(b.text for b in resp.content if hasattr(b, "text"))
-            return {"answer": answer, "tool_calls": tool_calls_log, "error": None}
+            return {"answer": answer, "tool_calls": tool_calls_log, "error": None,
+                    "number_check": check_numbers_traceable(answer, tool_calls_log)}
 
         if resp.stop_reason == "tool_use":
             tool_results = []
@@ -1366,7 +1457,8 @@ RULES:
             messages.append({"role": "user", "content": tool_results})
         else:
             answer = "".join(b.text for b in resp.content if hasattr(b, "text"))
-            return {"answer": answer, "tool_calls": tool_calls_log, "error": None}
+            return {"answer": answer, "tool_calls": tool_calls_log, "error": None,
+                    "number_check": check_numbers_traceable(answer, tool_calls_log)}
 
     return {"answer": "Max tool iterations reached. Try a more specific question.",
             "tool_calls": tool_calls_log, "error": "max_iterations"}
@@ -2200,6 +2292,17 @@ def main():
         for msg in st.session_state.chat_history:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
+                nc = msg.get("number_check")
+                if msg["role"] == "assistant" and nc and not nc.get("ok", True):
+                    if nc.get("no_tool_called"):
+                        st.warning("⚠️ No calculation was run for this answer, so its figures are unverified. "
+                                   "Treat them as unconfirmed.")
+                    else:
+                        st.warning("⚠️ Could not trace these figures to the calculation log: "
+                                   + ", ".join(f"`{u}`" for u in nc["unverified"])
+                                   + ". Check the transparency log below before using them. "
+                                   "(A figure the AI calculated itself, such as a difference between two "
+                                   "results, can also show up here.)")
                 if msg["role"] == "assistant" and msg.get("tool_calls"):
                     with st.expander("🔍 See how the AI computed this (transparency log)"):
                         for tc in msg["tool_calls"]:
@@ -2297,6 +2400,7 @@ def _process_question(question: str, df: pd.DataFrame, col_types: dict):
         "role": "assistant",
         "content": answer,
         "tool_calls": result.get("tool_calls", []),
+        "number_check": result.get("number_check"),
     })
 
     # Trim history to MAX_HISTORY_TURNS

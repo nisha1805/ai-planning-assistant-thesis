@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Unit tests
+        run: python -m pytest -q tests
+      - name: Calculation evals (must stay at 100%)
+        run: python evals/run_calc_evals.py | tee /tmp/calc.txt && grep -q "20/20" /tmp/calc.txt
+      - name: Data-quality evals
+        run: python evals/run_dq_evals.py
+      - name: Guardrail evals
+        run: python evals/run_guardrail_evals.py

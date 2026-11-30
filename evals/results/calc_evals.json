@@ -1,0 +1,166 @@
+{
+  "passed": 20,
+  "total": 20,
+  "rows": [
+    {
+      "id": "Q01",
+      "tool": "top_n_analysis",
+      "question": "Which category has the highest revenue?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q02",
+      "tool": "top_n_analysis",
+      "question": "Which category has the highest units sold?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q03",
+      "tool": "top_n_analysis",
+      "question": "Which store has the highest revenue?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q04",
+      "tool": "top_n_analysis",
+      "question": "Which store has the highest units sold?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q05",
+      "tool": "top_n_analysis",
+      "question": "Which state has the highest revenue?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q06",
+      "tool": "top_n_analysis",
+      "question": "Which state has the highest units sold?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q07",
+      "tool": "top_n_analysis",
+      "question": "Which department has the highest revenue?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q08",
+      "tool": "top_n_analysis",
+      "question": "Which department has the highest units sold?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q09",
+      "tool": "filter_and_aggregate",
+      "question": "What is the total revenue for store TX_1?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q10",
+      "tool": "filter_and_aggregate",
+      "question": "What is the total units sold for category FOODS?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q11",
+      "tool": "filter_and_aggregate",
+      "question": "What is the average price for state CA?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q12",
+      "tool": "filter_and_aggregate",
+      "question": "How many records are there for category HOBBIES?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q13",
+      "tool": "filter_and_aggregate",
+      "question": "What is the total revenue for department HOUSEHOLD_1?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q14",
+      "tool": "compare_groups",
+      "question": "Compare revenue across states.",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q15",
+      "tool": "trend_analysis",
+      "question": "How did revenue change from the first to the last month?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q16",
+      "tool": "trend_analysis",
+      "question": "How did units sold change from the first to the last month?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q17",
+      "tool": "detect_anomalies",
+      "question": "Are there any unusual revenue values?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q18",
+      "tool": "detect_anomalies",
+      "question": "Are there any unusual units sold values?",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q19",
+      "tool": "forecast_simple",
+      "question": "Forecast revenue for the next 3 months.",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    },
+    {
+      "id": "Q20",
+      "tool": "forecast_simple",
+      "question": "Forecast units sold for the next 3 months.",
+      "pass": true,
+      "failed_checks": [],
+      "tool_self_verification_passed": true
+    }
+  ]
+}

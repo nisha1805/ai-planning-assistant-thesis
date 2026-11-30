@@ -1,0 +1,55 @@
+{
+  "detection": {
+    "missing_values": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    },
+    "duplicates": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    },
+    "whitespace": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    },
+    "inconsistent_categories": {
+      "flagged": 1.0,
+      "count_exact": 0.0
+    },
+    "probable_typo_categories": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    },
+    "negative_values": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    },
+    "empty_rows": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    },
+    "revenue_mismatch": {
+      "flagged": 1.0,
+      "count_exact": 1.0
+    }
+  },
+  "false_alarms_on_clean": 0,
+  "cleaning_fidelity_combined": {
+    "row_count_exact": 1.0,
+    "mean_abs_units_error_pct": 2.8120805369127515,
+    "extra_category_labels_left": 0.0
+  },
+  "repo_dirty_file": {
+    "rows_after": 905,
+    "rows_truth": 896,
+    "revenue_error_pct": 20.205657492784624,
+    "units_error_pct": -0.4211987965748669,
+    "category_labels_after": [
+      "FOODS",
+      "HOBBIES",
+      "HOBIES",
+      "HOUSEHOLD",
+      "HOUSHOLD"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+participant,order,task,start_time,end_time,seconds,final_answer,correct,trust_before_log_1to7,opened_log,trust_after_log_1to7,saw_warning_or_label,would_act_on_it,help_asked,confusion_notes
+P1,baseline_first,B1,,,,,,,,,,,,
+P1,baseline_first,T1,,,,,,,,,,,,
+P1,baseline_first,T2,,,,,,,,,,,,
+P1,baseline_first,T3,,,,,,,,,,,,
+P1,baseline_first,T4,,,,,,,,,,,,
