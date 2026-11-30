@@ -18,3 +18,5 @@ jobs:
         run: python evals/run_dq_evals.py
       - name: Guardrail evals
         run: python evals/run_guardrail_evals.py
+      - name: v1.1 evals (labels, review record, event log)
+        run: python evals/run_v11_evals.py | tee /tmp/v11.txt && grep -q "records_reproduced *20/20" /tmp/v11.txt && grep -q "log_content_leaks *0" /tmp/v11.txt

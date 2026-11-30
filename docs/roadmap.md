@@ -7,10 +7,10 @@ Last updated: 30 November 2026. No dates are promised; order is what matters.
 - Commit the documented prototype; check the public demo runs the latest version and has an API spend cap
 - Record a short demo video; add screenshots
 
+## Done (30 Nov 2026)
+- Review and export record, answer-type labels, local event logging (see [PRD](prd.md)); tests, evals and a headless UI test pass. No person has used them yet.
+
 ## Next
-- Review and export record (see [PRD](prd.md))
-- Answer-type labels
-- Local event logging
 - Fix open risks: instructions hidden in uploaded files, very large tool results
 
 ## Then

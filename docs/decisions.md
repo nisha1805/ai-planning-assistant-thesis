@@ -21,3 +21,9 @@
 - Decision: v1.1 is the review and export record, answer-type labels and local event logging. Clarifying questions wait: two coded segments and one interviewee are thin evidence for a medium-sized build.
 - Scores and reasoning: [prioritisation.md](prioritisation.md). The scores are my judgment, not measurements.
 - Open: whether people want a review step at all. The user test will show.
+
+## 2026-11-30: Build v1.1 with rule-based labels and a reproducible record
+- Decision: the label is set by the tool that ran (most cautious wins: estimate, then flag, then calculation), not by the model. The record can be re-run on the data and must reproduce its results. The button says "Mark as reviewed by me", never "verified". The transparency log is a toggle instead of an expander so that opening it can be counted.
+- Evidence: 20/20 labels and records, 20/20 tampered records caught, 0 log leaks ([evals.md](evals.md)). Headless UI test passes.
+- Trade-off: a self-typed name with no login is weak accountability. I chose a clear limit statement over a login I cannot test in this phase.
+- Open: nobody has used it. The user test decides whether it stays.

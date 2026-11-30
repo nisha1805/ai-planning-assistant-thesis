@@ -15,6 +15,7 @@ python evals/build_gold.py          # regenerates evals/gold_questions.json
 python evals/run_calc_evals.py
 python evals/run_dq_evals.py
 python evals/run_guardrail_evals.py
+python evals/run_v11_evals.py
 ANTHROPIC_API_KEY=... python evals/run_e2e_evals.py --repeat 3
 ```
 
@@ -38,6 +39,18 @@ ANTHROPIC_API_KEY=... python evals/run_e2e_evals.py --repeat 3
 False alarms on the clean file: 0. After cleaning a file with six defect types combined, row count matched the truth in 20 of 20 runs and total units were off by 2.8% on average (median-fill and negative-to-zero change the totals). On the repo's own dirty file, after cleaning: 905 rows against 896 true rows (9 duplicates remain because they differ by a typo), 2 typo labels remain (flagged, not fixed), total revenue is 20.2% too high (eight revenue values are 50x their real size, flagged but not fixed, plus the 9 leftover duplicates), total units are 0.4% low.
 
 **Layer 3, guardrail.** 118 of 118 faithful figures accepted (rounded, with $, % or k). Altered figures flagged: 92% at 1% change, 99% at 5%, 98% at 10%, 97% at 50%. The misses are coincidences where the altered value lands within rounding distance of another number in the same result.
+
+**v1.1 checks (`run_v11_evals.py`).**
+
+| Check | Result |
+| --- | --- |
+| Answer label vs an independent mapping by question type (20 calculations) | 20/20; no-tool and mixed-tool edge cases correct |
+| Review record saved as JSON, reloaded, re-run on the same file | 20/20 reproduce |
+| One number changed in each saved record | 20/20 caught |
+| One cell changed in the data | Fingerprint changes |
+| Event log fed every gold question, answer text, a column name and a value | 0 content leaks |
+
+These are code checks. They show the record is consistent and the log is clean. They do not show that anyone finds the label or the review step useful.
 
 **Layer 4, end to end: not yet run.** The runner is written and its scoring code was checked with a stub assistant. It needs a live run. I will publish the pass rates by question type and read every unanswerable, ambiguous and adversarial answer by hand.
 

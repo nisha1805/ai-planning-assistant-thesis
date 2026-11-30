@@ -1,0 +1,9 @@
+{
+  "label_correct": "20/20",
+  "label_edge_cases_ok": true,
+  "records_reproduced": "20/20",
+  "tampered_records_caught": "20/20",
+  "one_cell_change_changes_fingerprint": true,
+  "log_content_leaks": 0,
+  "log_events_written": 33
+}

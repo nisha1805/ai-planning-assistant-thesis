@@ -18,7 +18,7 @@ Primary: a planner or analyst who gets a messy CSV or Excel file and a question 
 | End-to-end correctness on 33 gold questions (live model) | none | at least 90% on answerable questions | Not yet run |
 | Time to answer vs the user's usual tool | not measured | at least 3x faster | Needs user test |
 | Users who would act on an answer after viewing the log | none | at least 3 of 5 | Needs user test |
-| Answers confirmed after the user opened the log (v1.1) | none | to be set after the first sessions | Needs event logging |
+| Answers confirmed after the user opened the log (v1.1) | none | to be set after the first sessions | Event logging built; no sessions yet |
 
 ## 4. Scope and requirements
 
@@ -29,7 +29,7 @@ Primary: a planner or analyst who gets a messy CSV or Excel file and a question 
 - Warn when a figure in the answer is not in the tool output.
 - Forecast with a confidence label that reflects both history length and fit (R-squared).
 
-**v1.1 (planned, in priority order, see [prioritisation.md](prioritisation.md)):**
+**v1.1 (built 30 Nov 2026, tests and evals pass; not yet used by any person; priority order in [prioritisation.md](prioritisation.md)):**
 1. **Review and export record.** The user marks an answer as reviewed (typing their name) and exports a record: timestamp, question, tools and inputs, results, answer text, warning status, and a SHA-256 fingerprint of the data file. Acceptance: re-running the recorded tool inputs on the same file reproduces the recorded results, checked by a test.
 2. **Answer-type label.** Every answer carries one rule-based label by tool: "Calculation from your data" (top-N, filter, compare, trend, summary), "Flag to review" (anomalies), "Estimate, not a fact" (forecast). Acceptance: 100% of answers carry exactly one label, checked by a test. The label is a rule, not a model output.
 3. **Event logging** (local, no data content): answer shown, log opened, warning shown, answer reviewed. Needed to measure the v1.1 metric above.

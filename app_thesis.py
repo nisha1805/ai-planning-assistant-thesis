@@ -13,6 +13,10 @@ import anthropic
 from dotenv import load_dotenv
 
 from guardrails import check_numbers_traceable
+import uuid
+from answer_labels import label_for_answer, GUIDANCE
+from audit_record import build_record, record_to_json, dataset_fingerprint
+from event_log import log_event
 
 load_dotenv()
 
@@ -1740,6 +1744,50 @@ def generate_data_oneliner(df: pd.DataFrame, col_types: dict, filename: str) -> 
 
 
 # ── Main UI ───────────────────────────────────────────────────────────────────
+def _session_id() -> str:
+    if "dc_session_id" not in st.session_state:
+        st.session_state.dc_session_id = uuid.uuid4().hex[:12]
+    return st.session_state.dc_session_id
+
+
+def _log_once(event: str, answer_id: str, **fields):
+    """Log an event once per answer per session (Streamlit reruns the script often)."""
+    seen = st.session_state.setdefault("dc_logged", set())
+    if (event, answer_id) in seen:
+        return
+    seen.add((event, answer_id))
+    log_event(event, _session_id(), answer_id=answer_id, **fields)
+
+
+def render_review_block(msg: dict, answer_id: str, df: pd.DataFrame, question: str):
+    """Review step: reviewer name, 'mark as reviewed', and a downloadable record."""
+    label = label_for_answer(msg.get("tool_calls"))
+    reviewed = st.session_state.setdefault("dc_reviewed", {})
+    with st.container(border=True):
+        st.caption("Review and export")
+        if answer_id not in reviewed:
+            name = st.text_input("Your name", key=f"rev_name_{answer_id}",
+                                 placeholder="Name of the person reviewing this answer")
+            if st.button("Mark as reviewed by me", key=f"rev_btn_{answer_id}",
+                         disabled=not name.strip()):
+                reviewed[answer_id] = build_record(
+                    question=question, answer=msg["content"],
+                    tool_calls=msg.get("tool_calls", []), number_check=msg.get("number_check"),
+                    label=label, data_fingerprint=dataset_fingerprint(df),
+                    n_rows=len(df), n_cols=df.shape[1], reviewer=name)
+                _log_once("answer_reviewed", answer_id, label=label)
+                st.rerun()
+        else:
+            rec = reviewed[answer_id]
+            st.success(f"Marked as reviewed by {rec['reviewer']} at {rec['created_utc']}.")
+            st.download_button("Download review record (JSON)", record_to_json(rec),
+                               file_name=f"review_record_{answer_id}.json", mime="application/json",
+                               key=f"rev_dl_{answer_id}",
+                               on_click=log_event, args=("record_exported", _session_id()),
+                               kwargs={"answer_id": answer_id})
+        st.caption("This records that you reviewed the answer. It does not prove the answer is right.")
+
+
 def main():
     # ── Session state init ────────────────────────────────────────────────────
     for key, default in [
@@ -2289,9 +2337,21 @@ def main():
         st.divider()
 
         # ── Chat history ──────────────────────────────────────────────────────
-        for msg in st.session_state.chat_history:
+        for _i, msg in enumerate(st.session_state.chat_history):
+            aid = msg.get("id") or f"m{_i}"
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
+                if msg["role"] == "assistant":
+                    _label = label_for_answer(msg.get("tool_calls"))
+                    st.caption(f"**{_label}.** {GUIDANCE[_label]}")
+                    _nc = msg.get("number_check") or {}
+                    _log_once("answer_shown", aid, label=_label,
+                              tools=[t["tool"] for t in msg.get("tool_calls", [])],
+                              n_tool_calls=len(msg.get("tool_calls", [])))
+                    if not _nc.get("ok", True):
+                        _log_once("warning_shown", aid,
+                                  unverified_count=len(_nc.get("unverified", [])),
+                                  no_tool_called=bool(_nc.get("no_tool_called")))
                 nc = msg.get("number_check")
                 if msg["role"] == "assistant" and nc and not nc.get("ok", True):
                     if nc.get("no_tool_called"):
@@ -2304,7 +2364,8 @@ def main():
                                    "(A figure the AI calculated itself, such as a difference between two "
                                    "results, can also show up here.)")
                 if msg["role"] == "assistant" and msg.get("tool_calls"):
-                    with st.expander("🔍 See how the AI computed this (transparency log)"):
+                    if st.toggle("🔍 See how the AI computed this (transparency log)", key=f"log_{aid}"):
+                        _log_once("log_opened", aid)
                         for tc in msg["tool_calls"]:
                             st.markdown(f"**Tool:** `{tc['tool']}`")
                             result = tc.get("result", {})
@@ -2350,6 +2411,9 @@ def main():
                 if msg["role"] == "assistant" and msg.get("tool_calls"):
                     for tc in msg["tool_calls"]:
                         render_chart(tc["tool"], tc["result"])
+                if msg["role"] == "assistant":
+                    _q = st.session_state.chat_history[_i - 1]["content"] if _i > 0 else ""
+                    render_review_block(msg, aid, df, _q)
 
         # ── Handle pending question from suggested buttons ────────────────────
         pending = st.session_state.pending_question
@@ -2398,6 +2462,7 @@ def _process_question(question: str, df: pd.DataFrame, col_types: dict):
 
     st.session_state.chat_history.append({
         "role": "assistant",
+        "id": uuid.uuid4().hex[:10],
         "content": answer,
         "tool_calls": result.get("tool_calls", []),
         "number_check": result.get("number_check"),
