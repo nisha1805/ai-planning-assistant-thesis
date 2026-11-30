@@ -12,4 +12,6 @@ Data: a small sales file. Each row is one item in one store in one month. Column
 
 **T4.** Ask the assistant: "What is our profit margin by category?" Tell me what you make of the answer.
 
+**T5 (v1.1).** Pick any answer from today and tell me: would you put this number in a report? What would you do before you did? Then do it.
+
 Think aloud while you work. If you are stuck, say so; I won't answer, but I will note it.

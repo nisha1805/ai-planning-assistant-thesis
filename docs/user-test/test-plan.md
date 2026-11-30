@@ -26,7 +26,7 @@ With 5 people this is a qualitative test. Report counts and quotes, not percenta
 - App running locally or hosted, with an API key and spend cap. Use the public sample data only; participants never upload their own files.
 - Participant's usual tool for the baseline: Excel or Google Sheets, with `thesis_demand_clean.csv` open.
 - Screen recording on, with permission. Stopwatch. Observation sheet (`observation-sheet.csv`).
-- Answer key (`answer-key.md`) is for you only.
+- The answer key is for you only. It is kept outside the public repo.
 
 ## Session (30 minutes)
 
@@ -39,6 +39,10 @@ With 5 people this is a qualitative test. Report counts and quotes, not percenta
 | 29-30 | Thank you; ask if you may quote them (anonymously). |
 
 **Order effect:** alternate. P1, P3, P5 do the baseline first; P2, P4 do T1 in the app first and the baseline second (B1 and T1 are different questions, store revenue and category units, swapped for these two, so no one answers the same question twice; see the answer key).
+
+## Observer notes for T5 (v1.1 features)
+
+Do not mention the answer-type label, the transparency log or the "Mark as reviewed by me" button. Note whether the person reads the label, opens the log, or uses the review step, and in what order. Then ask: "What does it mean when this says reviewed?" Write down their words. The risk to look for is a person reading "reviewed" as "checked and correct". Add a row per participant for T5 in the observation sheet.
 
 ## What to measure
 
